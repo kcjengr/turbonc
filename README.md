@@ -205,4 +205,5 @@ stops, power-removal provisions, guarding, interlocks, and procedures that
 comply with applicable local and national requirements.
 
 The authors accept no liability for harm or loss resulting from the use of
-this software. This project is released under the GPLv3.
+this software. This project is released under the GNU GPL version 2 or
+(at your option) any later version (GPL-2.0-or-later).

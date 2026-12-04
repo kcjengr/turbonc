@@ -14,7 +14,7 @@ authors = [
 ]
 description = "TurBo NC - A QtPyVCP based Virtual Control Panel for LinuxCNC"
 readme = "README.md"
-license = "GPL-3.0-only"
+license = "GPL-2.0-or-later"
 packages = [
     { include = "tnc", from = "src" },
 ]
