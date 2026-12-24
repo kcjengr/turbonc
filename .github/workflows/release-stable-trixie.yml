@@ -42,6 +42,18 @@ jobs:
     container:
       image: debian:trixie
     steps:
+      - name: Webhook - build started
+        env:
+          WEBHOOK_URL: ${{ secrets.WEBHOOK_URL }}
+          WEBHOOK_TOKEN: ${{ secrets.WEBHOOK_TOKEN }}
+        run: |
+          python3 -c "import json; print(json.dumps({'title': 'TurboNC Build Started: release-stable / build', 'list': ['Status: started', 'Repository: ${{ github.repository }}', 'Branch: ${{ github.ref_name }}', 'Commit: ${{ github.sha }}', 'Arch: ${{ matrix.arch }}', 'Runner: ${{ matrix.runner }}', 'Run URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}']}))" > /tmp/webhook_payload.json
+          AUTH_HEADER=""
+          if [ -n "${WEBHOOK_TOKEN}" ]; then
+            AUTH_HEADER="-H 'Authorization: Bearer ${WEBHOOK_TOKEN}'"
+          fi
+          curl -s -X POST -H 'Content-Type: application/json' $AUTH_HEADER --data-binary @/tmp/webhook_payload.json "${WEBHOOK_URL}" || true
+
       - name: Install build prerequisites
         run: |
           apt-get update
@@ -112,6 +124,20 @@ jobs:
           name: turbonc-trixie-${{ matrix.arch }}
           path: '*.deb'
           if-no-files-found: error
+
+      - name: Webhook - build finished
+        if: always()
+        continue-on-error: true
+        env:
+          WEBHOOK_URL: ${{ secrets.WEBHOOK_URL }}
+          WEBHOOK_TOKEN: ${{ secrets.WEBHOOK_TOKEN }}
+        run: |
+          python3 -c "import json; print(json.dumps({'title': 'TurboNC Build Finished: release-stable / build', 'list': ['Status: ${{ job.status }}', 'Repository: ${{ github.repository }}', 'Branch: ${{ github.ref_name }}', 'Commit: ${{ github.sha }}', 'Arch: ${{ matrix.arch }}', 'Runner: ${{ matrix.runner }}', 'Run URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}']}))" > /tmp/webhook_payload.json
+          AUTH_HEADER=""
+          if [ -n "${WEBHOOK_TOKEN}" ]; then
+            AUTH_HEADER="-H 'Authorization: Bearer ${WEBHOOK_TOKEN}'"
+          fi
+          curl -s -X POST -H 'Content-Type: application/json' $AUTH_HEADER --data-binary @/tmp/webhook_payload.json "${WEBHOOK_URL}" || true
 
   publish:
     needs: build
