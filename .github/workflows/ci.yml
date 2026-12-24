@@ -23,18 +23,6 @@ jobs:
   lint:
     runs-on: ubuntu-24.04
     steps:
-      - name: Webhook - build started
-        env:
-          WEBHOOK_URL: ${{ secrets.WEBHOOK_URL }}
-          WEBHOOK_TOKEN: ${{ secrets.WEBHOOK_TOKEN }}
-        run: |
-          python3 -c "import json; print(json.dumps({'title': 'TurboNC Build Started: CI / lint', 'list': ['Status: started', 'Repository: ${{ github.repository }}', 'Branch: ${{ github.ref_name }}', 'Commit: ${{ github.sha }}', 'Run URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}']}))" > /tmp/webhook_payload.json
-          AUTH_HEADER=""
-          if [ -n "${WEBHOOK_TOKEN}" ]; then
-            AUTH_HEADER="-H 'Authorization: Bearer ${WEBHOOK_TOKEN}'"
-          fi
-          curl -s -X POST -H 'Content-Type: application/json' $AUTH_HEADER --data-binary @/tmp/webhook_payload.json "${WEBHOOK_URL}" || true
-
       - name: Checkout source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -71,18 +59,6 @@ jobs:
         python-version: ["3.11", "3.13"]
     runs-on: ubuntu-24.04
     steps:
-      - name: Webhook - build started
-        env:
-          WEBHOOK_URL: ${{ secrets.WEBHOOK_URL }}
-          WEBHOOK_TOKEN: ${{ secrets.WEBHOOK_TOKEN }}
-        run: |
-          python3 -c "import json; print(json.dumps({'title': 'TurboNC Build Started: CI / unit-tests', 'list': ['Status: started', 'Repository: ${{ github.repository }}', 'Branch: ${{ github.ref_name }}', 'Commit: ${{ github.sha }}', 'Python: ${{ matrix.python-version }}', 'Run URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}']}))" > /tmp/webhook_payload.json
-          AUTH_HEADER=""
-          if [ -n "${WEBHOOK_TOKEN}" ]; then
-            AUTH_HEADER="-H 'Authorization: Bearer ${WEBHOOK_TOKEN}'"
-          fi
-          curl -s -X POST -H 'Content-Type: application/json' $AUTH_HEADER --data-binary @/tmp/webhook_payload.json "${WEBHOOK_URL}" || true
-
       - name: Checkout source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -117,18 +93,6 @@ jobs:
   package-smoke:
     runs-on: ubuntu-24.04
     steps:
-      - name: Webhook - build started
-        env:
-          WEBHOOK_URL: ${{ secrets.WEBHOOK_URL }}
-          WEBHOOK_TOKEN: ${{ secrets.WEBHOOK_TOKEN }}
-        run: |
-          python3 -c "import json; print(json.dumps({'title': 'TurboNC Build Started: CI / package-smoke', 'list': ['Status: started', 'Repository: ${{ github.repository }}', 'Branch: ${{ github.ref_name }}', 'Commit: ${{ github.sha }}', 'Run URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}']}))" > /tmp/webhook_payload.json
-          AUTH_HEADER=""
-          if [ -n "${WEBHOOK_TOKEN}" ]; then
-            AUTH_HEADER="-H 'Authorization: Bearer ${WEBHOOK_TOKEN}'"
-          fi
-          curl -s -X POST -H 'Content-Type: application/json' $AUTH_HEADER --data-binary @/tmp/webhook_payload.json "${WEBHOOK_URL}" || true
-
       - name: Checkout source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -211,18 +175,6 @@ jobs:
       DEBIAN_FRONTEND: noninteractive
       QTPYVCP_SUITE: ${{ inputs.qtpyvcp_suite || 'trixie-dev' }}
     steps:
-      - name: Webhook - build started
-        env:
-          WEBHOOK_URL: ${{ secrets.WEBHOOK_URL }}
-          WEBHOOK_TOKEN: ${{ secrets.WEBHOOK_TOKEN }}
-        run: |
-          python3 -c "import json; print(json.dumps({'title': 'TurboNC Build Started: CI / app-smoke', 'list': ['Status: started', 'Repository: ${{ github.repository }}', 'Branch: ${{ github.ref_name }}', 'Commit: ${{ github.sha }}', 'Suite: ${{ inputs.qtpyvcp_suite || 'trixie-dev' }}', 'Run URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}']}))" > /tmp/webhook_payload.json
-          AUTH_HEADER=""
-          if [ -n "${WEBHOOK_TOKEN}" ]; then
-            AUTH_HEADER="-H 'Authorization: Bearer ${WEBHOOK_TOKEN}'"
-          fi
-          curl -s -X POST -H 'Content-Type: application/json' $AUTH_HEADER --data-binary @/tmp/webhook_payload.json "${WEBHOOK_URL}" || true
-
       - name: Install QtPyVCP/LinuxCNC runtime
         run: |
           apt-get update
@@ -232,6 +184,7 @@ jobs:
           apt-get update
           apt-get install -y --no-install-recommends \
             linuxcnc-uspace \
+            python3 \
             python3-qtpyvcp \
             python3-yaml \
             python3-dunamai \
