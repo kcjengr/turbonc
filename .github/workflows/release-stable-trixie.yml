@@ -46,7 +46,7 @@ jobs:
         run: |
           apt-get update
           apt-get install -y --no-install-recommends \
-            git ca-certificates build-essential devscripts dpkg-dev python3-pip
+            git ca-certificates build-essential devscripts dpkg-dev python3-pip python3-venv
 
       - name: Add package sources (including deb-src for build-deps)
         run: |
@@ -74,7 +74,10 @@ jobs:
         working-directory: source
         run: |
           apt-get build-dep -y .
-          pip install --break-system-packages "poetry-dynamic-versioning>=1.0.0,<2.0.0"
+          python3 -m venv --system-site-packages .venv
+          . .venv/bin/activate
+          pip install "poetry-dynamic-versioning>=1.0.0,<2.0.0"
+          echo "VENV=$PWD/.venv" >> "$GITHUB_ENV"
 
       - name: Create changelog entry
         id: version
@@ -83,6 +86,7 @@ jobs:
           EMAIL: j.l.toledano.l@gmail.com
           RELEASE_TAG: ${{ github.event.inputs.tag || github.ref_name }}
         run: |
+          . $VENV/bin/activate
           if [[ ! "${RELEASE_TAG}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             echo "::error::Release tag must match vMAJOR.MINOR.PATCH (got '${RELEASE_TAG}')"
             exit 1
@@ -98,7 +102,9 @@ jobs:
         env:
           # Keep wheel metadata and Debian changelog on the same version.
           POETRY_DYNAMIC_VERSIONING_BYPASS: ${{ steps.version.outputs.version }}
-        run: dpkg-buildpackage -b -uc
+        run: |
+          . $VENV/bin/activate
+          dpkg-buildpackage -b -uc
 
       - name: Upload built package
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
