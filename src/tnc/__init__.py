@@ -31,14 +31,11 @@ try:
     except PackageNotFoundError:
         # Development mode - use dunamai to extract version from git
         from dunamai import Version
-        # Use module's parent directory (repo root) for git operations
+        # Use module's parent directory (repo root) for git operations.
+        # No custom pattern: the default accepts both v1.2.3 and 1.2.3 tags.
         module_dir = Path(__file__).parent.parent.parent
-        v = Version.from_git(path=module_dir, pattern=r"^(?P<base>\d+\.\d+\.\d+)")
-        base = v.base
-        distance = v.distance
-        commit = v.commit
-        __version__ = f"{base}+{distance}.g{commit}"
-except ImportError:
+        __version__ = Version.from_git(path=module_dir).serialize()
+except Exception:  # noqa: BLE001 - never fail import because version lookup failed
     __version__ = "0+unknown"
 
 VCP_DIR = os.path.realpath(os.path.dirname(__file__))

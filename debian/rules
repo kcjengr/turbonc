@@ -6,6 +6,7 @@ export PYBUILD_SYSTEM=pyproject
 	dh $@ --with python3 --buildsystem=pybuild
 
 override_dh_auto_test:
+	PYTHONPATH=src python3 -m unittest discover -s tests -v
 
 override_dh_auto_build:
 	# Compile src/tnc/resources.qrc into the binary resource bundle

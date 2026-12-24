@@ -8,9 +8,23 @@ on:
   push:
     branches:
       - pyside6
+  workflow_dispatch:
+
+concurrency:
+  group: release-dev-trixie-dev
+  cancel-in-progress: false
+
+permissions:
+  contents: read
 
 jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+    with:
+      qtpyvcp_suite: trixie-dev
+
   build:
+    needs: ci
     strategy:
       fail-fast: false
       matrix:
@@ -29,14 +43,22 @@ jobs:
           apt-get install -y --no-install-recommends \
             git ca-certificates build-essential devscripts dpkg-dev python3-pip
 
-      - name: Add kcjengr/apt as a build-time package source
+      - name: Add package sources (including deb-src for build-deps)
         run: |
+          if [ -f /etc/apt/sources.list.d/debian.sources ]; then
+            sed -i -E 's/^Types: deb$/Types: deb deb-src/' /etc/apt/sources.list.d/debian.sources
+          else
+            printf '%s\n' \
+              'deb-src http://deb.debian.org/debian trixie main' \
+              'deb-src http://deb.debian.org/debian-security trixie-security main' \
+              > /etc/apt/sources.list.d/debian-src.list
+          fi
           echo "deb [trusted=yes] https://raw.githubusercontent.com/kcjengr/apt/main/apt trixie-dev main" \
             > /etc/apt/sources.list.d/kcjengr.list
           apt-get update
 
       - name: Checkout source
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: source
           fetch-depth: 0
@@ -48,26 +70,32 @@ jobs:
           apt-get build-dep -y .
           pip install --break-system-packages "poetry-dynamic-versioning>=1.0.0,<2.0.0"
 
+      - name: Determine package version
+        id: version
+        working-directory: source
+        run: |
+          VERSION="$(python3 -c 'from dunamai import Version; print(Version.from_git().serialize())')"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+
       - name: Create changelog entry
         working-directory: source
         env:
           EMAIL: j.l.toledano.l@gmail.com
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
-          LATEST_TAG="$(git describe --abbrev=0 --tags)"
-          COUNT="$(git rev-list --count "${LATEST_TAG}..HEAD")"
-          VERSION="${LATEST_TAG#v}-${COUNT}.dev"
           rm -f debian/changelog
-          dch --create --distribution unstable --package turbonc \
+          dch --create --distribution trixie-dev --package turbonc \
             --newversion "${VERSION}" "Development version."
 
       - name: Build package
         working-directory: source
         env:
-          DEB_BUILD_OPTIONS: nocheck
+          # Keep wheel metadata and Debian changelog on the same version.
+          POETRY_DYNAMIC_VERSIONING_BYPASS: ${{ steps.version.outputs.version }}
         run: dpkg-buildpackage -b -uc
 
       - name: Upload built package
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: turbonc-trixie-dev-${{ matrix.arch }}
           path: '*.deb'
@@ -78,21 +106,23 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - name: Download built packages
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: turbonc-trixie-dev-*
           path: debs
           merge-multiple: true
 
       - name: Checkout apt repo
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: kcjengr/apt
           path: apt-repo
           token: ${{ secrets.APT_REPO_TOKEN }}
 
       - name: Import GPG signing key
-        run: echo "${{ secrets.APT_GPG_PRIVATE_KEY }}" | base64 -d | gpg --batch --import
+        env:
+          APT_GPG_PRIVATE_KEY: ${{ secrets.APT_GPG_PRIVATE_KEY }}
+        run: printf '%s' "$APT_GPG_PRIVATE_KEY" | base64 -d | gpg --batch --import
 
       - name: Publish suite(s) and push (retries on concurrent-publish races)
         working-directory: apt-repo

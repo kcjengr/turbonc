@@ -18,10 +18,13 @@ TurboNC is developed and packaged for:
 - Python 3.11 or newer
 - QtPyVCP with PySide6
 
-The Debian package declares the remaining Qt, YAML, SQLAlchemy, serial, and
-related runtime dependencies. The 3D backplot uses the Qt Quick 3D widget
-provided by the matching QtPyVCP build (`Qt3D0`); the public PyPI QtPyVCP
-release does not provide it. Real machines also require a working LinuxCNC
+The Python package declares PySide6 and `dunamai` (used for the git-based
+version fallback in editable checkouts). QtPyVCP and LinuxCNC are intentionally
+not pip dependencies: the 3D backplot uses the Qt Quick 3D widget provided by
+the matching QtPyVCP build (`Qt3D0`), which the public PyPI QtPyVCP release
+does not provide. Install QtPyVCP and LinuxCNC from the Debian packages. The
+Debian package also declares the remaining Qt, YAML, SQLAlchemy, serial, and
+related runtime dependencies. Real machines also require a working LinuxCNC
 configuration, HAL setup, and appropriate hardware safety systems.
 
 ## Installation
@@ -43,19 +46,27 @@ the KCJengr APT repository; do not mix the two suites on a production machine.
 
 ### Development checkout
 
-Install LinuxCNC and QtPyVCP from the Debian packages first, then install this
-repository in editable mode:
+Install LinuxCNC and QtPyVCP from the Debian packages first. Because those
+packages are installed system-wide, create the virtual environment with
+`--system-site-packages` so it can see `qtpyvcp`, `linuxcnc`, and the matching
+system PySide6/Qt installation (install `python3-venv` and `python3-pip` first
+if they are missing). Then install this repository in editable mode:
 
 ```bash
 git clone https://github.com/TurBoss/turbonc.git
 cd turbonc
-python3 -m venv .venv
+python3 -m venv --system-site-packages .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
 python -m pip install -e .
 # Build the icon resource bundle (gitignored; needs pyside6-rcc):
 python src/tnc/generate_resources.py
 ```
+
+The editable install uses the system QtPyVCP/LinuxCNC packages and installs
+`dunamai` (if it is not already available system-wide) for version lookup. It
+does not replace the system QtPyVCP, whose build must match the system
+PySide6/Qt installation.
 
 The package installs the `tnc` command and registers TurboNC as a QtPyVCP VCP
 named `tnc`.
@@ -188,8 +199,13 @@ in sync with the project workflow. When changing QSS, use `tnc --develop` for
 live stylesheet reloads. Validate changes against one of the included LinuxCNC
 simulation configurations before using them on a real machine.
 
-Stable packages are built from `v*` tags. Development packages are built from
-pushes to the `pyside6` branch and are published to the `trixie-dev` suite.
+Stable packages are built from tags matching `vMAJOR.MINOR.PATCH` (for
+example `v0.5.8`); non-`v` tags are ignored by the release workflows.
+Development packages are built from pushes to the `pyside6` branch and are
+published to the `trixie-dev` suite. Both release workflows can also be started
+manually from GitHub Actions (`workflow_dispatch`); the stable workflow takes
+the release tag as an input, while the development workflow releases the
+selected ref.
 
 ## Related documentation
 
