@@ -12,6 +12,10 @@ name: Release (PyPI)
 # Trusted publisher fields: owner=kcjengr, repository=turbonc,
 # workflow=release-pypi.yml, environment=pypi.
 #
+# Branch builds use a PEP 440 dev version without a local segment (e.g.
+# 0.5.7.dev41): PyPI and TestPyPI reject local version identifiers such as
+# the "+<sha>" suffix that poetry-dynamic-versioning emits by default.
+#
 # Only the wheel is published: the Qt resource bundle (src/tnc/tnc.rcc) is
 # generated from resources.qrc by generate_resources.py at build time and is
 # intentionally not stored in git, so an sdist would not be installable
@@ -50,24 +54,6 @@ jobs:
           fetch-depth: 0
           fetch-tags: true
 
-      - name: Determine version
-        id: version
-        env:
-          EVENT_NAME: ${{ github.event_name }}
-          REF_TYPE: ${{ github.ref_type }}
-          RELEASE_TAG: ${{ github.event.inputs.tag || github.ref_name }}
-        run: |
-          if [[ "${EVENT_NAME}" == "workflow_dispatch" || "${REF_TYPE}" == "tag" ]]; then
-            if [[ ! "${RELEASE_TAG}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-              echo "::error::Release tag must match vMAJOR.MINOR.PATCH (got '${RELEASE_TAG}')"
-              exit 1
-            fi
-            echo "version=${RELEASE_TAG#v}" >> "$GITHUB_OUTPUT"
-          else
-            # Branch build: poetry-dynamic-versioning derives a dev version.
-            echo "version=" >> "$GITHUB_OUTPUT"
-          fi
-
       - name: Determine target index
         id: target
         env:
@@ -94,19 +80,33 @@ jobs:
             poetry-core \
             "poetry-dynamic-versioning>=1.0.0,<2.0.0"
 
+      - name: Determine version
+        id: version
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          RELEASE_TAG: ${{ github.event.inputs.tag || github.ref_name }}
+        run: |
+          if [[ "${EVENT_NAME}" == "workflow_dispatch" || "${REF_TYPE}" == "tag" ]]; then
+            if [[ ! "${RELEASE_TAG}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "::error::Release tag must match vMAJOR.MINOR.PATCH (got '${RELEASE_TAG}')"
+              exit 1
+            fi
+            echo "version=${RELEASE_TAG#v}" >> "$GITHUB_OUTPUT"
+          else
+            # Branch build: PEP 440 dev version, no local (+sha) segment because
+            # PyPI/TestPyPI reject local version identifiers.
+            VERSION="$(python3 -c 'from dunamai import Version; print(Version.from_git().serialize(format="{base}.dev{distance}"))')"
+            echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Compile Qt resources
         run: python src/tnc/generate_resources.py
 
       - name: Build wheel
         env:
-          BYPASS_VERSION: ${{ steps.version.outputs.version }}
-        run: |
-          if [ -n "${BYPASS_VERSION}" ]; then
-            POETRY_DYNAMIC_VERSIONING_BYPASS="${BYPASS_VERSION}" \
-              python -m build --wheel --no-isolation
-          else
-            python -m build --wheel --no-isolation
-          fi
+          POETRY_DYNAMIC_VERSIONING_BYPASS: ${{ steps.version.outputs.version }}
+        run: python -m build --wheel --no-isolation
 
       - name: Verify wheel contents
         env:
@@ -117,17 +117,13 @@ jobs:
           from pathlib import Path
           import zipfile
 
-          version = os.environ.get("VERSION", "").strip()
+          version = os.environ["VERSION"]
           wheels = list(Path("dist").glob("*.whl"))
           assert len(wheels) == 1, "expected one wheel, found: %r" % (wheels,)
-          if version:
-              expected = f"turbonc-{version}-py3-none-any.whl"
-              assert wheels[0].name == expected, (
-                  "wheel name %r does not match release version %r"
-                  % (wheels[0].name, expected))
-          else:
-              assert wheels[0].name.startswith("turbonc-") and \
-                  wheels[0].name.endswith("-py3-none-any.whl"), wheels[0].name
+          expected = f"turbonc-{version}-py3-none-any.whl"
+          assert wheels[0].name == expected, (
+              "wheel name %r does not match release version %r"
+              % (wheels[0].name, expected))
           with zipfile.ZipFile(wheels[0]) as archive:
               names = set(archive.namelist())
 
@@ -174,3 +170,4 @@ jobs:
         with:
           repository-url: >-
             ${{ needs.build.outputs.repository == 'pypi' && 'https://upload.pypi.org/legacy/' || 'https://test.pypi.org/legacy/' }}
+          skip-existing: ${{ needs.build.outputs.repository == 'testpypi' }}
