@@ -1,10 +1,16 @@
 name: Release (PyPI)
 
-# Builds the pure-Python wheel and publishes it to https://pypi.org/project/turbonc/
-# on stable release tags. Uses PyPI Trusted Publishing (OIDC) so no API token
-# secret is required: configure this repository/workflow/environment as a
-# (pending) trusted publisher at
-# https://pypi.org/manage/account/publishing/.
+# Builds the pure-Python wheel and publishes it:
+#   - v* tag pushes       -> production PyPI (https://pypi.org/project/turbonc/)
+#   - pyside6 branch push -> TestPyPI (https://test.pypi.org/project/turbonc/)
+#   - workflow_dispatch   -> TestPyPI (publishes the given release tag)
+# Uses PyPI Trusted Publishing (OIDC) so no API token secret is required.
+# Configure the GitHub repository/workflow/environment as a trusted publisher
+# on each index:
+#   - production: https://pypi.org/manage/account/publishing/ (pending publisher)
+#   - TestPyPI:   https://test.pypi.org/manage/account/publishing/
+# Trusted publisher fields: owner=kcjengr, repository=turbonc,
+# workflow=release-pypi.yml, environment=pypi.
 #
 # Only the wheel is published: the Qt resource bundle (src/tnc/tnc.rcc) is
 # generated from resources.qrc by generate_resources.py at build time and is
@@ -13,17 +19,19 @@ name: Release (PyPI)
 
 on:
   push:
+    branches:
+      - pyside6
     tags:
       - 'v*'
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag to publish (must match vMAJOR.MINOR.PATCH)'
+        description: 'Release tag to publish to TestPyPI (must match vMAJOR.MINOR.PATCH)'
         required: true
         type: string
 
 concurrency:
-  group: release-pypi
+  group: release-pypi-${{ github.ref }}
   cancel-in-progress: false
 
 permissions:
@@ -32,24 +40,45 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-24.04
+    outputs:
+      repository: ${{ steps.target.outputs.repository }}
     steps:
-      - name: Determine version
-        id: version
-        env:
-          RELEASE_TAG: ${{ github.event.inputs.tag || github.ref_name }}
-        run: |
-          if [[ ! "${RELEASE_TAG}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "::error::Release tag must match vMAJOR.MINOR.PATCH (got '${RELEASE_TAG}')"
-            exit 1
-          fi
-          echo "version=${RELEASE_TAG#v}" >> "$GITHUB_OUTPUT"
-
       - name: Checkout source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.inputs.tag || github.ref }}
           fetch-depth: 0
           fetch-tags: true
+
+      - name: Determine version
+        id: version
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          RELEASE_TAG: ${{ github.event.inputs.tag || github.ref_name }}
+        run: |
+          if [[ "${EVENT_NAME}" == "workflow_dispatch" || "${REF_TYPE}" == "tag" ]]; then
+            if [[ ! "${RELEASE_TAG}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "::error::Release tag must match vMAJOR.MINOR.PATCH (got '${RELEASE_TAG}')"
+              exit 1
+            fi
+            echo "version=${RELEASE_TAG#v}" >> "$GITHUB_OUTPUT"
+          else
+            # Branch build: poetry-dynamic-versioning derives a dev version.
+            echo "version=" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Determine target index
+        id: target
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_TYPE: ${{ github.ref_type }}
+        run: |
+          if [[ "${EVENT_NAME}" == "push" && "${REF_TYPE}" == "tag" ]]; then
+            echo "repository=pypi" >> "$GITHUB_OUTPUT"
+          else
+            echo "repository=testpypi" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Set up Python
         uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
@@ -70,8 +99,14 @@ jobs:
 
       - name: Build wheel
         env:
-          POETRY_DYNAMIC_VERSIONING_BYPASS: ${{ steps.version.outputs.version }}
-        run: python -m build --wheel --no-isolation
+          BYPASS_VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          if [ -n "${BYPASS_VERSION}" ]; then
+            POETRY_DYNAMIC_VERSIONING_BYPASS="${BYPASS_VERSION}" \
+              python -m build --wheel --no-isolation
+          else
+            python -m build --wheel --no-isolation
+          fi
 
       - name: Verify wheel contents
         env:
@@ -82,13 +117,17 @@ jobs:
           from pathlib import Path
           import zipfile
 
-          version = os.environ["VERSION"]
+          version = os.environ.get("VERSION", "").strip()
           wheels = list(Path("dist").glob("*.whl"))
           assert len(wheels) == 1, "expected one wheel, found: %r" % (wheels,)
-          expected = f"turbonc-{version}-py3-none-any.whl"
-          assert wheels[0].name == expected, (
-              "wheel name %r does not match release version %r"
-              % (wheels[0].name, expected))
+          if version:
+              expected = f"turbonc-{version}-py3-none-any.whl"
+              assert wheels[0].name == expected, (
+                  "wheel name %r does not match release version %r"
+                  % (wheels[0].name, expected))
+          else:
+              assert wheels[0].name.startswith("turbonc-") and \
+                  wheels[0].name.endswith("-py3-none-any.whl"), wheels[0].name
           with zipfile.ZipFile(wheels[0]) as archive:
               names = set(archive.namelist())
 
@@ -132,3 +171,6 @@ jobs:
 
       - name: Publish to PyPI
         uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          repository-url: >-
+            ${{ needs.build.outputs.repository == 'pypi' && 'https://upload.pypi.org/legacy/' || 'https://test.pypi.org/legacy/' }}
