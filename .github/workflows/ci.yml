@@ -214,8 +214,11 @@ jobs:
       - name: Install QtPyVCP/LinuxCNC runtime
         run: |
           apt-get update
-          apt-get install -y --no-install-recommends ca-certificates git python3 curl
-          echo "deb [trusted=yes] https://raw.githubusercontent.com/kcjengr/apt/main/apt ${QTPYVCP_SUITE} main" \
+          apt-get install -y --no-install-recommends ca-certificates curl gpg git python3
+          install -d /etc/apt/keyrings
+          curl -fsSL https://repository.qtpyvcp.com/repo/kcjengr.key \
+            | gpg --batch --yes --dearmor -o /etc/apt/keyrings/kcjengr.gpg
+          echo "deb [signed-by=/etc/apt/keyrings/kcjengr.gpg] https://repository.qtpyvcp.com/apt ${QTPYVCP_SUITE} main" \
             > /etc/apt/sources.list.d/kcjengr.list
           apt-get update
           apt-get install -y --no-install-recommends \

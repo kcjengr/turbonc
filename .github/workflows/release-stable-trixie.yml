@@ -46,7 +46,7 @@ jobs:
         run: |
           apt-get update
           apt-get install -y --no-install-recommends \
-            git ca-certificates curl build-essential devscripts dpkg-dev python3-pip python3-venv
+            git ca-certificates curl gpg build-essential devscripts dpkg-dev python3-pip python3-venv
 
       - name: Webhook - build started
         env:
@@ -70,7 +70,10 @@ jobs:
               'deb-src http://deb.debian.org/debian-security trixie-security main' \
               > /etc/apt/sources.list.d/debian-src.list
           fi
-          echo "deb [trusted=yes] https://raw.githubusercontent.com/kcjengr/apt/main/apt trixie main" \
+          install -d /etc/apt/keyrings
+          curl -fsSL https://repository.qtpyvcp.com/repo/kcjengr.key \
+            | gpg --batch --yes --dearmor -o /etc/apt/keyrings/kcjengr.gpg
+          echo "deb [signed-by=/etc/apt/keyrings/kcjengr.gpg] https://repository.qtpyvcp.com/apt trixie main" \
             > /etc/apt/sources.list.d/kcjengr.list
           apt-get update
 
