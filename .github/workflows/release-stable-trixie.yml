@@ -30,15 +30,7 @@ jobs:
 
   build:
     needs: ci
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - arch: amd64
-            runner: ubuntu-24.04
-          - arch: arm64
-            runner: ubuntu-24.04-arm
-    runs-on: ${{ matrix.runner }}
+    runs-on: ubuntu-24.04
     container:
       image: debian:trixie
     steps:
@@ -53,7 +45,7 @@ jobs:
           WEBHOOK_URL: ${{ secrets.WEBHOOK_URL }}
           WEBHOOK_TOKEN: ${{ secrets.WEBHOOK_TOKEN }}
         run: |
-          python3 -c "import json; print(json.dumps({'title': 'TurboNC Build Started: release-stable / build', 'list': ['Status: started', 'Repository: ${{ github.repository }}', 'Branch: ${{ github.ref_name }}', 'Commit: ${{ github.sha }}', 'Arch: ${{ matrix.arch }}', 'Runner: ${{ matrix.runner }}', 'Run URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}']}))" > /tmp/webhook_payload.json
+          python3 -c "import json; print(json.dumps({'title': 'TurboNC Build Started: release-stable / build', 'list': ['Status: started', 'Repository: ${{ github.repository }}', 'Branch: ${{ github.ref_name }}', 'Commit: ${{ github.sha }}', 'Arch: all', 'Run URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}']}))" > /tmp/webhook_payload.json
           AUTH_HEADER=""
           if [ -n "${WEBHOOK_TOKEN}" ]; then
             AUTH_HEADER="-H 'Authorization: Bearer ${WEBHOOK_TOKEN}'"
@@ -124,7 +116,7 @@ jobs:
       - name: Upload built package
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: turbonc-trixie-${{ matrix.arch }}
+          name: turbonc-trixie
           path: '*.deb'
           if-no-files-found: error
 
@@ -135,7 +127,7 @@ jobs:
           WEBHOOK_URL: ${{ secrets.WEBHOOK_URL }}
           WEBHOOK_TOKEN: ${{ secrets.WEBHOOK_TOKEN }}
         run: |
-          python3 -c "import json; status='${{ job.status }}'; e={'success':'✅','failure':'❌','cancelled':'⚠️','skipped':'⏭️'}.get(status,'❓'); print(json.dumps({'title':f'{e} TurboNC Build Finished: release-stable / build','list':['Status: ${{ job.status }}','Repository: ${{ github.repository }}', 'Branch: ${{ github.ref_name }}', 'Commit: ${{ github.sha }}', 'Arch: ${{ matrix.arch }}', 'Runner: ${{ matrix.runner }}', 'Run URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}']}))" > /tmp/webhook_payload.json
+          python3 -c "import json; status='${{ job.status }}'; e={'success':'✅','failure':'❌','cancelled':'⚠️','skipped':'⏭️'}.get(status,'❓'); print(json.dumps({'title':f'{e} TurboNC Build Finished: release-stable / build','list':['Status: ${{ job.status }}','Repository: ${{ github.repository }}', 'Branch: ${{ github.ref_name }}', 'Commit: ${{ github.sha }}', 'Arch: all', 'Run URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}']}))" > /tmp/webhook_payload.json
           AUTH_HEADER=""
           if [ -n "${WEBHOOK_TOKEN}" ]; then
             AUTH_HEADER="-H 'Authorization: Bearer ${WEBHOOK_TOKEN}'"
@@ -149,7 +141,7 @@ jobs:
       - name: Download built packages
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          pattern: turbonc-trixie-*
+          pattern: turbonc-trixie
           path: debs
           merge-multiple: true
 

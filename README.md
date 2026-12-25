@@ -31,9 +31,10 @@ configuration, HAL setup, and appropriate hardware safety systems.
 
 ### Debian package
 
-The project publishes `python3-turbonc` packages for amd64 and arm64 through
-the KCJengr APT repository. Configure the appropriate repository suite, then
-install the package:
+The project publishes an architecture-independent (`Architecture: all`)
+`python3-turbonc` package usable on both amd64 and arm64 through the KCJengr
+APT repository. Configure the appropriate repository suite, then install the
+package:
 
 ```bash
 sudo apt update

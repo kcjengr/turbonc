@@ -11,6 +11,6 @@ X-Python3-Version: >= 3.11
 Rules-Requires-Root: no
 
 Package: python3-turbonc
-Architecture: amd64 arm64
+Architecture: all
 Description: TurBo NC is a QtPyVCP based interface for the LinuxCNC machine control
 Depends: ${python3:Depends}, ${misc:Depends}, python3-setuptools, python3-yaml, python3-qtpyvcp, python3-pyside6.qtcore, python3-pyside6.qtdbus, python3-pyside6.qtopengl, python3-pyside6.qtwidgets, python3-qtpy, python3-dbus, python3-serial, python3-docopt, python3-psutil, python3-pyudev, python3-vtk9, python3-deepdiff, python3-sqlalchemy, python3-pyqtgraph, python3-simpleeval
