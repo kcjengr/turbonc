@@ -211,22 +211,10 @@ jobs:
       DEBIAN_FRONTEND: noninteractive
       QTPYVCP_SUITE: ${{ inputs.qtpyvcp_suite || 'trixie-dev' }}
     steps:
-      - name: Webhook - build started
-        env:
-          WEBHOOK_URL: ${{ secrets.WEBHOOK_URL }}
-          WEBHOOK_TOKEN: ${{ secrets.WEBHOOK_TOKEN }}
-        run: |
-          python3 -c "import json; print(json.dumps({'title': 'TurboNC Build Started: CI / app-smoke', 'list': ['Status: started', 'Repository: ${{ github.repository }}', 'Branch: ${{ github.ref_name }}', 'Commit: ${{ github.sha }}', 'Suite: ${{ inputs.qtpyvcp_suite || 'trixie-dev' }}', 'Run URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}']}))" > /tmp/webhook_payload.json
-          AUTH_HEADER=""
-          if [ -n "${WEBHOOK_TOKEN}" ]; then
-            AUTH_HEADER="-H 'Authorization: Bearer ${WEBHOOK_TOKEN}'"
-          fi
-          curl -s -X POST -H 'Content-Type: application/json' $AUTH_HEADER --data-binary @/tmp/webhook_payload.json "${WEBHOOK_URL}" || true
-
       - name: Install QtPyVCP/LinuxCNC runtime
         run: |
           apt-get update
-          apt-get install -y --no-install-recommends ca-certificates git python3
+          apt-get install -y --no-install-recommends ca-certificates git python3 curl
           echo "deb [trusted=yes] https://raw.githubusercontent.com/kcjengr/apt/main/apt ${QTPYVCP_SUITE} main" \
             > /etc/apt/sources.list.d/kcjengr.list
           apt-get update
@@ -241,6 +229,18 @@ jobs:
             libgl1 \
             libegl1 \
             libxkbcommon0
+
+      - name: Webhook - build started
+        env:
+          WEBHOOK_URL: ${{ secrets.WEBHOOK_URL }}
+          WEBHOOK_TOKEN: ${{ secrets.WEBHOOK_TOKEN }}
+        run: |
+          python3 -c "import json; print(json.dumps({'title': 'TurboNC Build Started: CI / app-smoke', 'list': ['Status: started', 'Repository: ${{ github.repository }}', 'Branch: ${{ github.ref_name }}', 'Commit: ${{ github.sha }}', 'Suite: ${{ inputs.qtpyvcp_suite || 'trixie-dev' }}', 'Run URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}']}))" > /tmp/webhook_payload.json
+          AUTH_HEADER=""
+          if [ -n "${WEBHOOK_TOKEN}" ]; then
+            AUTH_HEADER="-H 'Authorization: Bearer ${WEBHOOK_TOKEN}'"
+          fi
+          curl -s -X POST -H 'Content-Type: application/json' $AUTH_HEADER --data-binary @/tmp/webhook_payload.json "${WEBHOOK_URL}" || true
 
       - name: Checkout source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

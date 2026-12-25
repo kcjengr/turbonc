@@ -37,6 +37,12 @@ jobs:
     container:
       image: debian:trixie
     steps:
+      - name: Install build prerequisites
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            git ca-certificates curl build-essential devscripts dpkg-dev python3-pip python3-venv
+
       - name: Webhook - build started
         env:
           WEBHOOK_URL: ${{ secrets.WEBHOOK_URL }}
@@ -48,12 +54,6 @@ jobs:
             AUTH_HEADER="-H 'Authorization: Bearer ${WEBHOOK_TOKEN}'"
           fi
           curl -s -X POST -H 'Content-Type: application/json' $AUTH_HEADER --data-binary @/tmp/webhook_payload.json "${WEBHOOK_URL}" || true
-
-      - name: Install build prerequisites
-        run: |
-          apt-get update
-          apt-get install -y --no-install-recommends \
-            git ca-certificates build-essential devscripts dpkg-dev python3-pip python3-venv
 
       - name: Add package sources (including deb-src for build-deps)
         run: |
