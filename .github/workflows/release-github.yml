@@ -215,6 +215,13 @@ jobs:
           fi
           curl -s -X POST -H 'Content-Type: application/json' $AUTH_HEADER --data-binary @/tmp/webhook_payload.json "${WEBHOOK_URL}" || true
 
+      - name: Checkout source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
+          fetch-depth: 0
+          fetch-tags: true
+
       - name: Download built artifacts
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
