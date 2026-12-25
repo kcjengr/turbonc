@@ -212,7 +212,7 @@ selected ref.
 
 - [LinuxCNC](https://linuxcnc.org/)
 - [QtPyVCP](https://qtpyvcp.com/)
-- [TurboNC development repository](https://github.com/TurBoss/turbonc)
+- [TurboNC](https://github.com/kcjengr/turbonc)
 
 ## Safety disclaimer
 
