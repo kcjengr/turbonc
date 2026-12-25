@@ -1,17 +1,17 @@
-# TurboNC
+# TurBoNC
 
-TurboNC is a QtPyVCP virtual control panel (VCP) for LinuxCNC. It provides a
+TurBoNC is a QtPyVCP virtual control panel (VCP) for LinuxCNC. It provides a
 machine-control interface built with PySide6 and integrates with LinuxCNC
 through QtPyVCP's status, position, tool-table, offset-table, notification,
 backplot, and action APIs.
 
-The repository contains both the installable `turbonc` Python package and
+The repository contains both the installable `TurBoNC` Python package and
 example LinuxCNC configurations for testing the interface without connected
 hardware.
 
 ## Requirements
 
-TurboNC is developed and packaged for:
+TurBoNC is developed and packaged for:
 
 - Debian 13 (Trixie)
 - LinuxCNC 2.9.x or newer, with a QtPyVCP-compatible installation
@@ -54,7 +54,7 @@ system PySide6/Qt installation (install `python3-venv` and `python3-pip` first
 if they are missing). Then install this repository in editable mode:
 
 ```bash
-git clone https://github.com/TurBoss/turbonc.git
+git clone https://github.com/kcjengr/turbonc.git
 cd turbonc
 python3 -m venv --system-site-packages .venv
 source .venv/bin/activate
@@ -69,7 +69,7 @@ The editable install uses the system QtPyVCP/LinuxCNC packages and installs
 does not replace the system QtPyVCP, whose build must match the system
 PySide6/Qt installation.
 
-The package installs the `tnc` command and registers TurboNC as a QtPyVCP VCP
+The package installs the `tnc` command and registers TurBoNC as a QtPyVCP VCP
 named `tnc`.
 
 To inspect the available launcher options:
@@ -88,7 +88,7 @@ installed package.
 
 ## Running with LinuxCNC
 
-In a LinuxCNC INI file, select TurboNC as the display program:
+In a LinuxCNC INI file, select TurBoNC as the display program:
 
 ```ini
 [DISPLAY]
@@ -102,7 +102,7 @@ direct launch is also supported by the `tnc` entry point, for example:
 tnc --ini=/path/to/machine.ini
 ```
 
-Use `--develop` while working on the UI. In development mode, TurboNC watches
+Use `--develop` while working on the UI. In development mode, TurBoNC watches
 the active theme and view-style files and reloads their stylesheets when they
 change.
 
@@ -128,7 +128,7 @@ The main window includes the following functional areas:
 
 ## Themes and settings
 
-TurboNC includes persisted UI customization through **Settings**:
+TurBoNC includes persisted UI customization through **Settings**:
 
 - 14 dark/light accent themes: Cyan, Magenta, Green, Amber, Blue, Orange, White, and Black variants
 - Seven view styles: Neon, Flat, Sharp, Rounded, Glow, Retro, and Ink
@@ -151,7 +151,7 @@ configurations, including:
 
 The `linuxcnc/configs/sim.robot_thor/` directory contains a six-axis Thor
 robot simulation with robot models, kinematics/HAL files, tool data, sample
-G-code, and a TurboNC-specific configuration overlay.
+G-code, and a TurBoNC-specific configuration overlay.
 
 The arm meshes are regenerated with the scripts in
 `linuxcnc/configs/sim.robot_thor/models/`; `thor_dh.py` is the single source of
@@ -177,7 +177,7 @@ motion-control configurations.
 ## Repository layout
 
 ```text
-src/tnc/                         TurboNC Python package and Qt resources
+src/tnc/                         TurBoNC Python package and Qt resources
 src/tnc/ui/window.ui             Main Qt Designer interface
 src/tnc/config.yml               Base QtPyVCP configuration
 src/tnc/menubar.yml              File, Machine, Settings, View, and Tools menus
@@ -212,11 +212,11 @@ selected ref.
 
 - [LinuxCNC](https://linuxcnc.org/)
 - [QtPyVCP](https://qtpyvcp.com/)
-- [TurboNC](https://github.com/kcjengr/turbonc)
+- [TurBoNC](https://github.com/kcjengr/turbonc)
 
 ## Safety disclaimer
 
-TurboNC is machine-control software. Do not rely on software alone for
+ is machine-control software. Do not rely on software alone for
 safety. Any machinery capable of harming people must have suitable emergency
 stops, power-removal provisions, guarding, interlocks, and procedures that
 comply with applicable local and national requirements.
