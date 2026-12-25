@@ -45,6 +45,18 @@ Stable releases use the `trixie` suite. Development builds use
 `trixie-dev`. Follow the repository's package-source instructions when adding
 the KCJengr APT repository; do not mix the two suites on a production machine.
 
+
+
+### Pip package
+
+Altenative way install via pip in a python virtual enviroment, requires qtpyvcp from apt or git
+
+```bash
+python3 -m venv --system-site-packages venv
+source venv/bin/activate
+pip install -U turbonc
+```
+
 ### Development checkout
 
 Install LinuxCNC and QtPyVCP from the Debian packages first. Because those
@@ -60,8 +72,8 @@ python3 -m venv --system-site-packages .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
 python -m pip install -e .
-# Build the icon resource bundle (gitignored; needs pyside6-rcc):
-python src/tnc/generate_resources.py
+# Build the icon resource bundle (needs pyside6-rcc):
+qcompile .
 ```
 
 The editable install uses the system QtPyVCP/LinuxCNC packages and installs

@@ -17,8 +17,11 @@ Example:
 """
 
 import os
-import qtpyvcp
+import subprocess
+import sys
 from pathlib import Path
+
+import qtpyvcp
 
 # Version detection - use installed package version if available, otherwise fall back to git
 try:
@@ -41,6 +44,27 @@ except Exception:  # noqa: BLE001 - never fail import because version lookup fai
 VCP_DIR = os.path.realpath(os.path.dirname(__file__))
 VCP_CONFIG_FILE = os.path.join(VCP_DIR, "config.yml")
 
+# QtPyVCP refuses to launch unless /tmp/linuxcnc.lock exists (it is created
+# by the linuxcnc startup script). tnc is a standalone entry point, so when
+# LinuxCNC is not already running it delegates to the ``linuxcnc`` launcher
+# script, which boots LinuxCNC (server + realtime + HAL + task), creates the
+# lock file, and then launches the VCP display (per [DISPLAY]DISPLAY in the
+# INI file). Delegating avoids double-registering the "qtpyvcp" HAL
+# component, which would raise hal.error: File exists.
+LOCK_FILE = "/tmp/linuxcnc.lock"
+
+# Preferred location of the in-place linuxcnc launcher script. Falls back to
+# a ``linuxcnc`` binary on PATH if the in-place copy is missing.
+_LINUXCNC_LAUNCHER = "/home/turboss/Dev/CNC/linuxcnc/scripts/linuxcnc"
+
+
+def _find_linuxcnc_launcher():
+    """Return an executable path to the linuxcnc launcher, or None."""
+    if os.path.isfile(_LINUXCNC_LAUNCHER) and os.access(_LINUXCNC_LAUNCHER, os.X_OK):
+        return _LINUXCNC_LAUNCHER
+    import shutil
+    return shutil.which("linuxcnc")
+
 
 def main(opts=None):
 
@@ -49,6 +73,20 @@ def main(opts=None):
 
         opts = parse_opts(vcp_cmd="tnc", vcp_name="TurBoNC", vcp_version=__version__)
 
+    ini_file = getattr(opts, "ini", None)
+
+    # If LinuxCNC is not already running, delegate to its launcher so it can
+    # boot the full machine (and launch the VCP display) before QtPyVCP runs.
+    if ini_file and not os.path.exists(LOCK_FILE):
+        launcher = _find_linuxcnc_launcher()
+        if launcher is None:
+            print("ERROR: LinuxCNC is not running and the 'linuxcnc' launcher "
+                  "could not be found.")
+            sys.exit(1)
+        # The launcher cd's into the INI directory itself; pass an absolute path.
+        os.execvp(launcher, [launcher, ini_file])
+
+    # LinuxCNC is already running (lock file exists): launch the VCP directly.
     qtpyvcp.run_vcp(opts, VCP_CONFIG_FILE)
 
 
