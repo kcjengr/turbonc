@@ -226,7 +226,7 @@ jobs:
       - name: Install QtPyVCP/LinuxCNC runtime
         run: |
           apt-get update
-          apt-get install -y --no-install-recommends ca-certificates git
+          apt-get install -y --no-install-recommends ca-certificates git python3
           echo "deb [trusted=yes] https://raw.githubusercontent.com/kcjengr/apt/main/apt ${QTPYVCP_SUITE} main" \
             > /etc/apt/sources.list.d/kcjengr.list
           apt-get update
