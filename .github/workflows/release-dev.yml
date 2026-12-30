@@ -178,8 +178,13 @@ jobs:
 
           status = os.environ.get("JOB_STATUS", "unknown")
           emoji = {"success": "✅", "failure": "❌", "cancelled": "⚠️", "skipped": "⏭️"}.get(status, "❓")
+          outcome = {
+              "success": "release is up",
+              "failure": "release failed",
+              "cancelled": "release cancelled",
+          }.get(status, "publish %s" % status)
           print(json.dumps({
-              "title": "%s TurboNC DEV publish finished: %s" % (emoji, os.environ.get("VERSION", "")),
+              "title": "%s TurboNC DEV %s: %s" % (emoji, outcome, os.environ.get("VERSION", "")),
               "list": [],
           }))
           PY
